@@ -170,7 +170,7 @@ function fanSeries(list) {           // list of stocks -> echarts series for exp
   });
   return out;
 }
-const radarOpt = list => merge(baseOpt(), { tooltip: { trigger: "item" }, legend: { show: list.length > 1 }, radar: { indicator: ["price", "value", "growth", "results", "ownership", "balance sheet"].map(n => ({ name: n, max: 100 })), radius: "55%", center: ["50%", "55%"], axisName: { color: cssv("--text-2") }, splitLine: { lineStyle: { color: cssv("--border") } }, splitArea: { show: false }, axisLine: { lineStyle: { color: cssv("--border") } } },
+const radarOpt = list => merge(baseOpt(), { xAxis: { show: false }, yAxis: { show: false }, tooltip: { trigger: "item" }, legend: { show: list.length > 1 }, radar: { indicator: ["price", "value", "growth", "results", "ownership", "balance sheet"].map(n => ({ name: n, max: 100 })), radius: "55%", center: ["50%", "55%"], axisName: { color: cssv("--text-2") }, splitLine: { lineStyle: { color: cssv("--border") } }, splitArea: { show: false }, axisLine: { lineStyle: { color: cssv("--border") } } },
   series: [{ type: "radar", data: list.map((s, i) => ({ name: s.sym, value: ["price", "value", "growth", "results", "ownership", "balance sheet"].map(k => s.profile[k] == null ? 0 : Math.round(s.profile[k] * 100)), lineStyle: { color: SER()[i], width: 2 }, itemStyle: { color: SER()[i] }, areaStyle: { opacity: list.length === 1 ? .15 : 0 } })) }] });
 
 R.stock = async sym => {
