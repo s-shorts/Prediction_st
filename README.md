@@ -23,8 +23,9 @@ The models themselves are trained by two GPU notebooks, "Indian Stocks Three Fix
 
 1. **Kaggle API token**: on kaggle.com go to Settings → API → *Create New Token*. It downloads `kaggle.json` with your username and key.
 2. **Add two repository secrets** here: Settings → Secrets and variables → Actions → *New repository secret*:
-   - `KAGGLE_USERNAME` = the `username` value from `kaggle.json`
-   - `KAGGLE_KEY` = the `key` value from `kaggle.json`
+   - `KAGGLE_USERNAME` = your Kaggle username
+   - `KAGGLE_API_TOKEN` = a token from Kaggle → Settings → API Tokens → Generate New Token
+     (or, with a legacy `kaggle.json`, `KAGGLE_KEY` = its `key` value)
 3. **Turn on Pages**: Settings → Pages → *Build and deployment* → Source: **GitHub Actions**.
 4. Run it once: Actions → *Update predictions and publish site* → *Run workflow*.
 
