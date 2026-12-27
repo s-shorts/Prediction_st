@@ -281,15 +281,80 @@ function setupSearch() {
 }
 
 /* ---------- router ---------- */
+
+/* ---------- easy view: which stock, and for how long ---------- */
+const EASY_H = [
+  { d: 2, rank: "2", tag: "Not reliable", cls: "weak", say: "In testing (2022-26) the 2-day forecasts picked winners slightly more often than chance, but buying and selling every 2 days cost more in fees and price slippage than it earned. Not worth trading on." },
+  { d: 3, rank: "3", tag: "Not reliable", cls: "weak", say: "Same as 2 days: right a bit more often than chance, but fees and slippage ate the gain in testing. Not worth trading on." },
+  { d: 5, rank: "5", tag: "Unproven", cls: "weak", say: "In testing, 5-day picks made money after costs, but not convincingly enough to rule out luck." },
+  { d: 7, rank: "7", tag: "Unproven", cls: "weak", say: "In testing, 7-day picks made money after costs, but not convincingly enough to rule out luck." },
+  { d: 10, rank: "best10", tag: "Most reliable", cls: "good", say: "One of the two holding periods that held up in testing: the top 10-day picks beat the market after costs in 2022-26." },
+  { d: 21, rank: "best21", tag: "Most reliable", cls: "good", say: "The strongest holding period in testing: the top 30 picks, held about a month, returned about 20% a year after costs in 2022-26, against about 10% for the Nifty 500." }];
+const riskOf = v => v == null ? ["–", ""] : v < .25 ? ["Low", "pos"] : v < .40 ? ["Medium", ""] : ["High", "neg"];
+const niceEnd = (x, dir) => { const st = 5 * 10 ** (Math.floor(Math.log10(x)) - 1); return (dir < 0 ? Math.floor(x / st) : Math.ceil(x / st)) * st; };
+const rs = x => "₹" + fmtN(x, x < 100 ? 2 : x < 1000 ? 1 : 0);
+R.easy = () => {
+  let hd = store.get("easyH", 21), pick = null;
+  const opt = () => EASY_H.find(e => e.d === hd);
+  const top = () => D.stocks.filter(s => (s.turnover_cr ?? 0) >= 5 && s.h[hd]).sort((a, b) => sc(a, opt().rank).rank - sc(b, opt().rank).rank).slice(0, 10);
+  app.innerHTML = `
+  <div class="hero"><h1 style="font-size:22px">Which stock, and for how long?</h1><span class="asof">Based on closing prices of ${esc(D.as_of)} · ${D.n} NSE stocks checked</span></div>
+  <div class="card" style="margin-bottom:14px"><h2>How to read this page</h2>
+    <ol class="steps">
+      <li><b>Choose how many trading days you would hold</b> a stock. The label says how well that holding period worked when the model was tested on 2022-26 data it had never seen.</li>
+      <li><b>See the 10 stocks the model likes most</b> for that period, with today's price, the price it expects, and the range the price stayed inside 8 times out of 10 in testing.</li>
+      <li><b>Click a stock</b> to see its expected price after 2, 3, 5, 7, 10 and 21 days, so you can compare a short hold with a long one.</li></ol>
+    <p class="sub" style="margin:8px 0 0">The model predicts how a stock will do <b>compared with the whole market</b>. The prices here assume the market (Nifty 500) stays flat: if the whole market falls 5%, expect these prices to be about 5% lower too. These are research forecasts, not advice; try them on paper first.</p></div>
+  <div class="card" style="margin-bottom:14px"><h2>1. How long would you hold?</h2>
+    <div class="chips" id="eh"></div><p id="esay" class="sub" style="margin:0"></p></div>
+  <div class="card" style="margin-bottom:14px"><h2 id="etitle"></h2><p class="sub">Only stocks that trade at least ₹5 crore a day, so you can buy and sell easily. Click a row for its full forecast.</p>
+    <div class="tw"><table class="t" id="etb"></table></div></div>
+  <div class="card" id="edet"></div>`;
+  const drawChips = () => { $("#eh").innerHTML = EASY_H.map(e => `<button class="chip ${e.d === hd ? "on" : ""}" data-d="${e.d}">${e.d} days <span class="badge ${e.cls}" style="margin-left:4px">${e.tag}</span></button>`).join(""); $("#esay").textContent = opt().say; };
+  const drawTable = () => {
+    const L = top(); if (!pick || !L.find(s => s.sym === pick)) pick = L[0] && L[0].sym;
+    $("#etitle").textContent = `2. The model's top 10 for a ${hd}-day hold`;
+    $("#etb").innerHTML = `<thead><tr><th class="hide-sm">#</th><th>Stock</th><th class="num">Today</th><th class="num">Expected in ${hd} days</th><th class="num hide-sm">8 times out of 10 between</th><th class="num">Chance to beat the market</th><th class="hide-sm">Risk</th></tr></thead><tbody>` +
+      L.map((s, i) => { const h = s.h[hd], [rk, rc] = riskOf(s.vol); return `<tr data-s="${esc(s.sym)}" style="cursor:pointer${s.sym === pick ? ";background:var(--surface-2)" : ""}"><td class="muted hide-sm">${i + 1}</td><td><b>${esc(s.sym)}</b> <span class="sec hide-sm">${esc(s.sector)}</span></td><td class="num">${rs(s.close)}</td><td class="num"><b>${rs(s.close * (1 + h.exp))}</b> <span class="${cls(h.exp)}">(${fmtS(h.exp)})</span></td><td class="num muted hide-sm">${rs(s.close * (1 + h.lo))} – ${rs(s.close * (1 + h.hi))}</td><td class="num">${fmtP(h.pbeat, 0)}</td><td class="${rc} hide-sm">${rk}</td></tr>`; }).join("") + "</tbody>";
+    drawDetail();
+  };
+  const drawDetail = () => {
+    const s = BY[pick]; if (!s) { $("#edet").innerHTML = ""; return; }
+    charts.forEach(c => c.dispose()); charts = [];
+    const H = D.horizons, best = H.filter(d => d >= 10 && s.h[d]).sort((a, b) => s.h[b].exp / Math.sqrt(b) - s.h[a].exp / Math.sqrt(a))[0];
+    $("#edet").innerHTML = `<h2>3. ${esc(s.sym)}: expected price over the next 21 trading days</h2>
+      <p class="sub">Today ${rs(s.close)}. Line: the price the model expects (if the market stays flat). Shaded band: where the price stayed 8 times out of 10 in testing. <a href="#/stock/${encodeURIComponent(s.sym)}">More details on ${esc(s.sym)}</a></p>
+      <div class="chart" id="ec" style="height:300px;margin-bottom:12px"></div>
+      <div class="tw"><table class="t"><thead><tr><th>Hold for</th><th class="num">Expected price</th><th class="num">8 times out of 10 between</th><th class="num hide-sm">Chance to beat the market</th><th class="hide-sm">Tested</th></tr></thead><tbody>${H.map(d => { const h = s.h[d], e = EASY_H.find(x => x.d === d); return `<tr><td>${d} days</td><td class="num"><b>${rs(s.close * (1 + h.exp))}</b> <span class="${cls(h.exp)}">(${fmtS(h.exp)})</span></td><td class="num muted">${rs(s.close * (1 + h.lo))} – ${rs(s.close * (1 + h.hi))}</td><td class="num hide-sm">${fmtP(h.pbeat, 0)}</td><td class="hide-sm"><span class="badge ${e.cls}">${e.tag}</span></td></tr>`; }).join("")}</tbody></table>
+      <p class="sub" style="margin-top:10px">Longer holds have wider ranges because more can happen. For short holds, remember that fees and slippage (roughly 0.3-0.5% per round trip) eat a big part of a 1-2% expected gain.</p></div>`;
+    const xs = [0, ...H], c = s.close, ex = [c, ...H.map(d => c * (1 + s.h[d].exp))], lo = [c, ...H.map(d => c * (1 + s.h[d].lo))], hi = [c, ...H.map(d => c * (1 + s.h[d].hi))], col = cssv("--s1");
+    const poly = [...xs.map((x, j) => [x, hi[j]]), ...xs.map((x, j) => [x, lo[j]]).reverse()];
+    ec($("#ec")).setOption(merge(baseOpt(), { legend: { data: ["expected price", "8 in 10 range"], top: "auto", bottom: 0 }, grid: { bottom: 44, left: 64 },
+      tooltip: { trigger: "axis", formatter: ps => { const j = ps[0].dataIndex; return `<b>After ${xs[j]} days</b><br>Expected ${rs(ex[j])}<br>Range ${rs(lo[j])} – ${rs(hi[j])}`; } },
+      xAxis: { type: "value", name: "trading days from today", nameLocation: "middle", nameGap: 26, min: 0, max: 21 }, yAxis: { type: "value", min: niceEnd(Math.min(...lo) * .98, -1), max: niceEnd(Math.max(...hi) * 1.02, 1), axisLabel: { formatter: v => "₹" + fmtN(v) } },
+      series: [{ name: "8 in 10 range", type: "custom", data: [0], z: 1, silent: true, itemStyle: { color: col, opacity: .35 }, encode: { x: [], y: [] }, renderItem: (p, api) => ({ type: "polygon", shape: { points: poly.map(q => api.coord(q)) }, style: { fill: col, opacity: .15 } }) },
+        { name: "lo", type: "line", data: xs.map((x, j) => [x, lo[j]]), lineStyle: { opacity: 0 }, symbol: "none", tooltip: { show: false } },
+        { name: "hi", type: "line", data: xs.map((x, j) => [x, hi[j]]), lineStyle: { opacity: 0 }, symbol: "none", tooltip: { show: false } },
+        { name: "expected price", type: "line", data: xs.map((x, j) => [x, ex[j]]), lineStyle: { width: 2, color: col }, itemStyle: { color: col }, symbolSize: 8, markLine: { silent: true, symbol: "none", lineStyle: { color: cssv("--text-3"), type: "dashed" }, label: { formatter: "today " + rs(c), position: "insideStartTop", color: cssv("--text-2") }, data: [{ yAxis: c }] } }] }));
+  };
+  $("#eh").addEventListener("click", e => { const b = e.target.closest("[data-d]"); if (!b) return; hd = +b.dataset.d; store.set("easyH", hd); drawChips(); drawTable(); });
+  $("#etb").addEventListener("click", e => { const r = e.target.closest("tr[data-s]"); if (!r) return; pick = r.dataset.s; drawTable(); $("#edet").scrollIntoView({ behavior: "smooth", block: "start" }); });
+  drawChips(); drawTable();
+};
+
 const app = $("#app");
 function route() {
   charts.forEach(c => c.dispose()); charts = [];
   const h = location.hash.replace(/^#\/?/, ""), [path] = h.split("?"), parts = path.split("/");
-  const name = parts[0] || "home";
+  const name = parts[0] || "easy";
   document.querySelectorAll("nav.main a").forEach(a => a.classList.toggle("on", a.dataset.r === (name === "stock" ? "" : name)));
   window.scrollTo(0, 0);
-  (R[name] || R.home)(decodeURIComponent(parts[1] || ""));
+  (R[name] || R.easy)(decodeURIComponent(parts[1] || ""));
 }
 $("#theme").addEventListener("click", () => { const d = document.documentElement, n = d.dataset.theme === "dark" ? "light" : "dark"; d.dataset.theme = n; try { localStorage.setItem("theme", n) } catch (e) { } route(); });
-fetch("data/latest.json", { cache: "no-store" }).then(r => r.json()).then(d => { D = d; BY = Object.fromEntries(d.stocks.map(s => [s.sym, s])); setupSearch(); window.addEventListener("hashchange", route); route(); })
+function Phi(x) { const t = 1 / (1 + .2316419 * Math.abs(x)), y = .3989423 * Math.exp(-x * x / 2) * t * (.3193815 + t * (-.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - y : y; }
+function calibrate(d) {   // chance to beat the market, made consistent with the calibrated 80% range
+  d.stocks.forEach(s => Object.values(s.h).forEach(h => { if (h.lo == null || h.hi == null) return; const a = Math.log1p(h.lo), b = Math.log1p(h.hi), sd = (b - a) / (2 * 1.2816); if (sd > 0) h.pbeat = Phi((a + b) / 2 / sd); }));
+}
+fetch("data/latest.json", { cache: "no-store" }).then(r => r.json()).then(d => { calibrate(d); D = d; BY = Object.fromEntries(d.stocks.map(s => [s.sym, s])); setupSearch(); window.addEventListener("hashchange", route); route(); })
   .catch(e => { app.innerHTML = `<div class="card">Could not load today's predictions (${esc(e.message)}). The daily update may still be running.</div>`; });
