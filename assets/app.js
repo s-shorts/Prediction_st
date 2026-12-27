@@ -160,8 +160,8 @@ function fanSeries(list) {           // list of stocks -> echarts series for exp
   list.forEach((s, i) => {
     const lo = [0, ...D.horizons.map(h => s.h[h].lo * 100)], hi = [0, ...D.horizons.map(h => s.h[h].hi * 100)], ex = [0, ...D.horizons.map(h => s.h[h].exp * 100)];
     if (list.length === 1) {
-      out.push({ name: "low", type: "line", data: xs.map((x, j) => [x, lo[j]]), lineStyle: { opacity: 0 }, stack: "band" + i, symbol: "none", tooltip: { show: false } });
-      out.push({ name: "80% range", type: "line", data: xs.map((x, j) => [x, hi[j] - lo[j]]), lineStyle: { opacity: 0 }, areaStyle: { color: col[i], opacity: .15 }, itemStyle: { color: col[i], opacity: .35 }, stack: "band" + i, symbol: "none" });
+      out.push({ name: "low", type: "line", data: xs.map((x, j) => [x, lo[j]]), lineStyle: { opacity: 0 }, stack: "band" + i, stackStrategy: "all", symbol: "none", tooltip: { show: false } });
+      out.push({ name: "80% range", type: "line", data: xs.map((x, j) => [x, hi[j] - lo[j]]), lineStyle: { opacity: 0 }, areaStyle: { color: col[i], opacity: .15 }, itemStyle: { color: col[i], opacity: .35 }, stack: "band" + i, stackStrategy: "all", symbol: "none" });
     }
     out.push({ name: list.length === 1 ? "expected" : s.sym, type: "line", data: xs.map((x, j) => [x, ex[j]]), lineStyle: { width: 2, color: col[i] }, itemStyle: { color: col[i] }, symbolSize: 8 });
   });
