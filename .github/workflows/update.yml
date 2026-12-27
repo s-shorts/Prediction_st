@@ -1,0 +1,53 @@
+name: Update predictions and publish site
+
+on:
+  schedule:
+    - cron: "30 16 * * *"     # 22:00 IST
+    - cron: "30 1 * * *"      # 07:00 IST (catches a late Kaggle run; nothing is committed if the data did not change)
+  workflow_dispatch: {}       # "Run workflow" button for a manual refresh
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the latest daily predictions from Kaggle
+        if: github.event_name != 'push'
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+        run: |
+          if [ -z "$KAGGLE_USERNAME" ] || [ -z "$KAGGLE_KEY" ]; then echo "::warning::KAGGLE_USERNAME / KAGGLE_KEY secrets are not set; publishing the data already in the repo"; exit 0; fi
+          pip install --quiet kaggle
+          mkdir -p /tmp/out
+          kaggle kernels output manishp55/indian-stocks-daily-predictions -p /tmp/out --force
+          test -f /tmp/out/site/latest.json || { echo "::error::No site/latest.json in the notebook output"; exit 1; }
+          rm -rf data && mkdir -p data && cp -r /tmp/out/site/* data/
+          python3 -c "import json;d=json.load(open('data/latest.json'));print('predictions as of',d['as_of'],'for',d['n'],'stocks')"
+
+      - name: Commit new data
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "prediction-bot"
+          git config user.email "prediction-bot@users.noreply.github.com"
+          git add -A data
+          if git diff --cached --quiet; then echo "No change in data"; else git commit -m "Predictions $(python3 -c "import json;print(json.load(open('data/latest.json'))['as_of'])")" && git push; fi
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v4

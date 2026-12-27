@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>NSE Stock Predictor</title>
+<link rel="stylesheet" href="assets/style.css">
+<script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t;else if(matchMedia("(prefers-color-scheme: dark)").matches)document.documentElement.dataset.theme="dark"}catch(e){}</script>
+<script src="assets/echarts.min.js"></script>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <a class="brand" href="#/"><span class="dot"></span>NSE Stock Predictor</a>
+  <nav class="main">
+    <a href="#/" data-r="home">Top picks</a>
+    <a href="#/screener" data-r="screener">Screener</a>
+    <a href="#/sectors" data-r="sectors">Sectors</a>
+    <a href="#/compare" data-r="compare">Compare</a>
+    <a href="#/watchlist" data-r="watchlist">Watchlist</a>
+    <a href="#/track" data-r="track">Track record</a>
+    <a href="#/about" data-r="about">How it works</a>
+  </nav>
+  <div class="top-right">
+    <div class="search"><input id="q" placeholder="Search a stock…" autocomplete="off" aria-label="Search a stock"><div class="sug" id="sug"></div></div>
+    <button id="theme" title="Switch light / dark" aria-label="Switch light or dark theme">◐</button>
+  </div>
+</div></header>
+<main id="app"><div class="loading">Loading today's predictions…</div></main>
+<footer>Research project, not investment advice. Predictions come from statistical models trained on past NSE data and can be wrong; past results do not guarantee future returns. Check with a registered adviser before investing.</footer>
+<script src="assets/app.js"></script>
+</body>
+</html>
