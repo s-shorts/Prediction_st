@@ -1,1 +1,1 @@
-{"entries":3,"first":"2026-12-24","tampered":[],"summary":[],"rows":[]}
+{"entries":4,"first":"2026-12-24","tampered":[],"summary":[{"model":"h2","days":2,"n":1,"ic":0.3153,"lo":null,"hi":null,"top30":0.0128,"alarm":false}],"rows":[{"date":"2026-12-24","model":"h2","days":2,"ic":0.3153,"top30_vs_all":0.0128}]}
